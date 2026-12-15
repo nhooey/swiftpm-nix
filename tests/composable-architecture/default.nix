@@ -31,6 +31,11 @@ stdenv.mkDerivation {
   ];
   buildInputs = [ apple-sdk_15 ];
 
+  # nixpkgs's Swift 6.4 propagates apple-sdk_27 (whose SwiftUI `@State` macro
+  # requires an Xcode-only `SwiftUIMacros` plugin) and defaults to
+  # `--build-system swiftbuild` (which runs `darwin.sigtool` on resource-only
+  # `.bundle` targets that have no executable). Pin `apple-sdk_15` via
+  # DEVELOPER_DIR/SDKROOT and build with `--build-system native`.
   dontConfigure = true;
   buildPhase = ''
     runHook preBuild
@@ -50,7 +55,9 @@ stdenv.mkDerivation {
     export PATH="$TMPDIR/bin:$PATH"
 
     swiftpmUseDeps "$TMPDIR/scratch"
-    swift build --disable-sandbox --scratch-path "$TMPDIR/scratch" -j "$NIX_BUILD_CORES"
+    export DEVELOPER_DIR="${apple-sdk_15}"
+    export SDKROOT="${apple-sdk_15}/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+    swift build --build-system native --disable-sandbox --scratch-path "$TMPDIR/scratch" -j "$NIX_BUILD_CORES"
     if [ -e "$TMPDIR/git-fetches" ]; then
       echo "SwiftPM tried to fetch:" >&2
       cat "$TMPDIR/git-fetches" >&2
