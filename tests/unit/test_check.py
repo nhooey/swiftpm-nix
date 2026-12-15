@@ -1,4 +1,4 @@
-"""Tests of tools/check.py's argument parsing and the nix commands it builds."""
+"""Tests of scripts/check.py's argument parsing and the nix commands it builds."""
 
 import contextlib
 import io
@@ -6,7 +6,7 @@ import os
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "tools"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scripts"))
 
 import check  # noqa: E402
 

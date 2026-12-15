@@ -52,9 +52,9 @@ Both are locked by the pin's revision, so they work in pure evaluation and need 
 
 `nix flake check` runs four tests, and on every system also fails on any file `nix fmt` would change:
 
-- `unit`, on every system: evaluates the pure functions in `lib/pins.nix` against small `Package.resolved` fixtures in `tests/unit/fixtures/`, covering non-GitHub hosts, branch-only and revision-only pins, and the version 1 rejection.
+- `unit`, on every system: evaluates the pure functions in `lib/pins.nix` against small `Package.resolved` fixtures in `tests/fixtures/resolved/`, covering non-GitHub hosts, branch-only and revision-only pins, and the version 1 rejection.
 - `setup-hook`, on every system: runs `swiftpmUseDeps` without Swift and checks it leaves one writable checkout per pin and a writable `workspace-state.json`.
-- `tools`, on every system: unit-tests `tools/check.py`, the dev shell's `check` command, in `tests/tools/`.
+- `tools`, on every system: unit-tests `scripts/check.py`, the dev shell's `check` command, in `tests/unit/test_check.py`.
 - `composable-architecture`, on macOS: builds a one-reducer program on Point-Free's The Composable Architecture, 14 packages with swift-syntax's macros among them, with every dependency from `fetchDeps`, and checks that it runs. A stand-in `git` fails and records every clone or fetch, so the check fails if SwiftPM tries to fetch anything, whether Nix's sandbox is on or off.
 
 ## Develop

@@ -11,7 +11,7 @@ let
     workspaceState
     ;
 
-  mixed = pinsOf ./fixtures/v3-mixed.resolved;
+  mixed = pinsOf ../fixtures/resolved/v3-mixed.resolved;
   pinNamed = identity: lib.findFirst (pin: pin.identity == identity) null mixed;
 
   # workspace-state.json for the mixed fixture, parsed back, and one of its
@@ -104,11 +104,11 @@ lib.runTests {
     ];
   };
   testPinsOfReadsVersion2 = {
-    expr = map (pin: pin.identity) (pinsOf ./fixtures/v2.resolved);
+    expr = map (pin: pin.identity) (pinsOf ../fixtures/resolved/v2.resolved);
     expected = [ "swift-collections" ];
   };
   testPinsOfRejectsVersion1 = {
-    expr = throws (pinsOf ./fixtures/v1.resolved);
+    expr = throws (pinsOf ../fixtures/resolved/v1.resolved);
     expected = true;
   };
 

@@ -8,123 +8,37 @@
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
-
-    devshell = {
-      url = "github:numtide/devshell";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    treefmt-nix = {
-      url = "github:numtide/treefmt-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs =
     inputs@{ flake-parts, nixpkgs, ... }:
-    flake-parts.lib.mkFlake { inherit inputs; } (
-      { config, ... }:
-      {
-        # Explicit, not nix-systems/default, to leave out x86_64-darwin,
-        # which nixpkgs-unstable doesn't build.
-        systems = [
-          "aarch64-darwin"
-          "aarch64-linux"
-          "x86_64-linux"
-        ];
+    flake-parts.lib.mkFlake { inherit inputs; } {
+      # Explicit, not nix-systems/default, to leave out x86_64-darwin,
+      # which nixpkgs-unstable doesn't build.
+      systems = [
+        "aarch64-darwin"
+        "aarch64-linux"
+        "x86_64-linux"
+      ];
 
-        imports = [
-          inputs.devshell.flakeModule
-          inputs.treefmt-nix.flakeModule
-        ];
+      # Partition development-only outputs (`checks`, `devShells`, `formatter`)
+      # into `./dev`, keeping `devshell` and `treefmt-nix` out of the root
+      # flake inputs for downstream consumers.
+      imports = [
+        inputs.flake-parts.flakeModules.partitions
+      ];
 
-        flake.lib = import ./lib { inherit (nixpkgs) lib; };
+      partitionedAttrs = {
+        checks = "dev";
+        devShells = "dev";
+        formatter = "dev";
+      };
 
-        perSystem =
-          { pkgs, lib, ... }:
-          let
-            # The test package's dependencies, which both the setup-hook and
-            # composable-architecture checks use.
-            tcaDeps = config.flake.lib.fetchDeps pkgs {
-              resolved = ./tests/composable-architecture/Package.resolved;
-            };
-          in
-          {
-            checks = {
-              # lib/pins.nix's unit tests, evaluated here; the build only
-              # reports them, and fails if any differs from what it expects.
-              unit =
-                let
-                  failures = import ./tests/unit { inherit lib; };
-                in
-                pkgs.runCommand "swiftpm-nix-unit" { } (
-                  if failures == [ ] then
-                    "touch $out"
-                  else
-                    ''
-                      echo ${lib.escapeShellArg (builtins.toJSON failures)} >&2
-                      exit 1
-                    ''
-                );
+      partitions.dev = {
+        extraInputsFlake = ./dev;
+        module = ./dev/flake-module.nix;
+      };
 
-              # The hook's layout, checked with no Swift build, on every system.
-              setup-hook = pkgs.callPackage ./tests/setup-hook { swiftpmDeps = tcaDeps; };
-
-              # tools/check.py's argument parsing and the nix commands it builds.
-              tools =
-                pkgs.runCommand "swiftpm-nix-tools"
-                  {
-                    nativeBuildInputs = [ pkgs.python3 ];
-                    src = lib.fileset.toSource {
-                      root = ./.;
-                      fileset = lib.fileset.unions [
-                        ./tools
-                        ./tests/tools
-                      ];
-                    };
-                  }
-                  ''
-                    python3 -I "$src/tests/tools/test_check.py"
-                    touch "$out"
-                  '';
-            }
-            // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
-              # The Composable Architecture as the test: 14 packages, swift-syntax
-              # macros among them, built with only the dependencies from fetchDeps.
-              composable-architecture = pkgs.callPackage ./tests/composable-architecture {
-                swiftpmDeps = tcaDeps;
-              };
-            };
-
-            # `nix fmt` runs treefmt; its `treefmt` check verifies the tree.
-            treefmt = {
-              projectRootFile = "flake.nix";
-              programs.nixfmt.enable = true;
-              programs.ruff-format.enable = true;
-            };
-
-            devshells.default = {
-              name = "swiftpm-nix";
-              packages = [
-                pkgs.swift
-                pkgs.swiftpm
-              ];
-              commands = [
-                {
-                  category = "check";
-                  name = "check";
-                  help = "list, build or run the flake's checks (check --help)";
-                  command = ''${lib.getExe pkgs.python3} ${./tools/check.py} "$@"'';
-                }
-                {
-                  category = "format";
-                  name = "fmt";
-                  help = "format every Nix and Python file with treefmt";
-                  command = ''nix fmt "$@"'';
-                }
-              ];
-            };
-          };
-      }
-    );
+      flake.lib = import ./lib { inherit (nixpkgs) lib; };
+    };
 }
