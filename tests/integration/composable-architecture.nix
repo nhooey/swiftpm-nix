@@ -15,11 +15,11 @@ stdenv.mkDerivation {
   name = "swiftpm-nix-test-composable-architecture";
 
   src = lib.fileset.toSource {
-    root = ./.;
+    root = ../fixtures/composable-architecture;
     fileset = lib.fileset.unions [
-      ./Package.swift
-      ./Package.resolved
-      ./Sources
+      ../fixtures/composable-architecture/Package.swift
+      ../fixtures/composable-architecture/Package.resolved
+      ../fixtures/composable-architecture/Sources
     ];
   };
 
