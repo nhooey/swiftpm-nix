@@ -40,24 +40,6 @@
         setup-hook = pkgs.callPackage ../tests/integration/setup-hook.nix {
           swiftpmDeps = tcaDeps;
         };
-
-        # scripts/check.py's argument parsing and the nix commands it builds.
-        tools =
-          pkgs.runCommand "swiftpm-nix-tools"
-            {
-              nativeBuildInputs = [ pkgs.python3 ];
-              src = lib.fileset.toSource {
-                root = ../.;
-                fileset = lib.fileset.unions [
-                  ../scripts/check.py
-                  ../tests/unit/test_check.py
-                ];
-              };
-            }
-            ''
-              python3 -I "$src/tests/unit/test_check.py"
-              touch "$out"
-            '';
       }
       // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
         # The Composable Architecture as the test: 14 packages, swift-syntax
@@ -71,7 +53,6 @@
       treefmt = {
         projectRootFile = "flake.nix";
         programs.nixfmt.enable = true;
-        programs.ruff-format.enable = true;
       };
 
       devshells.default = {
@@ -81,16 +62,19 @@
           pkgs.swiftpm
         ];
         commands = [
+          # check
           {
             category = "check";
             name = "check";
-            help = "list, build or run the flake's checks (check --help)";
-            command = ''${lib.getExe pkgs.python3} ${../scripts/check.py} "$@"'';
+            help = "run all flake checks with build logs";
+            command = ''nix flake check -L "$@"'';
           }
+
+          # format
           {
             category = "format";
             name = "fmt";
-            help = "format every Nix and Python file with treefmt";
+            help = "format every Nix file with treefmt";
             command = ''nix fmt "$@"'';
           }
         ];
